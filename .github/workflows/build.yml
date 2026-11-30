@@ -1,31 +1,54 @@
-name: Build APK
-on: [push]
+import flet as ft
 
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
+def main(page: ft.Page):
+    page.title = "آلة حاسبة"
+    page.bgcolor = "#121212"
+    page.vertical_alignment = ft.MainAxisAlignment.END
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
+    display = ft.TextField(
+        value="",
+        text_align=ft.TextAlign.RIGHT,
+        read_only=True,
+        text_size=40,
+        color="white",
+        bgcolor="#1e1e1e",
+        border_color="transparent",
+    )
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git ffmpeg libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev zlib1g-dev libgstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good autoconf libtool pkg-config cmake libffi-dev libssl-dev unzip zip openjdk-17-jdk
-          pip install --upgrade pip
-          pip install buildozer cython==0.29.33
+    def on_click(e):
+        val = e.control.text
+        if val == "C":
+            display.value = ""
+        elif val == "=":
+            try:
+                expr = display.value.replace("×", "*").replace("÷", "/")
+                display.value = str(eval(expr))
+            except Exception:
+                display.value = "Error"
+        else:
+            display.value += val
+        page.update()
 
-      - name: Build APK
-        run: |
-          buildozer init
-          yes | buildozer -v android debug
+    def make_btn(text, color="#2c2c2c"):
+        return ft.ElevatedButton(
+            text=text,
+            bgcolor=color,
+            color="white",
+            expand=True,
+            height=70,
+            style=ft.ButtonStyle(text_style=ft.TextStyle(size=24, weight=ft.FontWeight.BOLD)),
+            on_click=on_click,
+        )
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: calculator-apk
-          path: bin/*.apk
+    rows = [
+        [make_btn("7"), make_btn("8"), make_btn("9"), make_btn("÷", "#ff9500")],
+        [make_btn("4"), make_btn("5"), make_btn("6"), make_btn("×", "#ff9500")],
+        [make_btn("1"), make_btn("2"), make_btn("3"), make_btn("-", "#ff9500")],
+        [make_btn("C", "#d32f2f"), make_btn("0"), make_btn("=", "#2e7d32"), make_btn("+", "#ff9500")],
+    ]
+
+    page.add(display)
+    for r in rows:
+        page.add(ft.Row(r, spacing=8))
+
+ft.app(main)
