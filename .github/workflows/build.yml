@@ -1,28 +1,46 @@
+
 name: Build Flet APK
-on: [push]
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.3'
-          channel: 'stable'
+          channel: stable
 
-      - name: Install dependencies and Build APK
+      - name: Install dependencies
         run: |
+          python -m pip install --upgrade pip
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev
           pip install flet==0.24.1
+
+      - name: Build APK
+        run: |
           flet build apk --verbose
 
       - name: Upload APK
@@ -30,3 +48,5 @@ jobs:
         with:
           name: my-calc-apk
           path: build/apk/*.apk
+          if-no-files-found: error
+          retention-days: 7
